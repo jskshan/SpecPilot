@@ -1,0 +1,33 @@
+{
+  "name": "specpilot-vscode-extension",
+  "displayName": "SpecPilot",
+  "description": "VS Code integration for generating SpecPilot artifacts inside a repository",
+  "version": "0.1.0",
+  "publisher": "specpilot",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.103.0"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "categories": ["Other"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "specpilot.runSpecTask",
+        "title": "SpecPilot: Run Spec Task"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/vscode": "^1.103.0",
+    "typescript": "^5.8.2"
+  }
+}

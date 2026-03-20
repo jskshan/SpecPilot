@@ -1,0 +1,11 @@
+pyproject.toml
+src/agent_service.py
+src/event_reporter.py
+src/main.py
+src/repo_guard.py
+src/vscode_bridge.py
+src/specpilot_desktop_agent.egg-info/PKG-INFO
+src/specpilot_desktop_agent.egg-info/SOURCES.txt
+src/specpilot_desktop_agent.egg-info/dependency_links.txt
+src/specpilot_desktop_agent.egg-info/requires.txt
+src/specpilot_desktop_agent.egg-info/top_level.txt

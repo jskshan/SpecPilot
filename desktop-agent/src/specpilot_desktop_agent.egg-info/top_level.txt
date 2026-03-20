@@ -1,0 +1,5 @@
+agent_service
+event_reporter
+main
+repo_guard
+vscode_bridge

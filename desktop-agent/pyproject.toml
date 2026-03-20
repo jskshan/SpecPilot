@@ -1,0 +1,12 @@
+[project]
+name = "specpilot-desktop-agent"
+version = "0.1.0"
+description = "Windows desktop agent for SpecPilot"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.28.0"
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"

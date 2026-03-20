@@ -1,0 +1,4 @@
+UNLICENSED
+
+This extension package is not licensed for public redistribution.
+All rights are reserved unless separately granted in writing.

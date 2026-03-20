@@ -1,0 +1,198 @@
+import { useEffect, useState } from 'react';
+import { ArtifactPreview } from '../features/artifacts/ArtifactPreview';
+import { RequestComposer } from '../features/chat/RequestComposer';
+import { TaskList } from '../features/tasks/TaskList';
+import {
+  createProject,
+  createTask,
+  getArtifactContent,
+  listArtifacts,
+  listProjects,
+  listTasks,
+} from '../lib/api';
+import type {
+  ArtifactView,
+  ProjectDraft,
+  ProjectRecord,
+  TaskRecord,
+  TaskSubmission,
+  TaskView,
+} from '../lib/types';
+
+const defaultProjectDraft: ProjectDraft = {
+  name: 'Sample C# Service',
+  description: 'Default GitLab-backed C# project for local MVP testing',
+  gitlab_project_id: 'sample-csharp-service',
+  repository_url: 'https://gitlab.example.com/group/sample-csharp-service.git',
+  default_branch: 'main',
+};
+
+function formatSyncTime() {
+  return new Date().toLocaleString();
+}
+
+function mapTaskToView(task: TaskRecord, projects: ProjectRecord[]): TaskView {
+  const projectName = projects.find((project) => project.id === task.project_id)?.name ?? task.project_id;
+
+  return {
+    id: task.id,
+    title: task.title,
+    projectName,
+    state: task.state,
+    branchName: task.target_branch,
+    updatedAt: formatSyncTime(),
+    artifactCount: task.artifact_count,
+  };
+}
+
+export function App() {
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [tasks, setTasks] = useState<TaskView[]>([]);
+  const [artifacts, setArtifacts] = useState<ArtifactView[]>([]);
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
+  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadProjectsAndTasks = async () => {
+      setIsBootstrapping(true);
+
+      try {
+        let loadedProjects = await listProjects();
+        if (loadedProjects.length === 0) {
+          const createdProject = await createProject(defaultProjectDraft);
+          loadedProjects = [createdProject];
+        }
+
+        if (isCancelled) {
+          return;
+        }
+
+        setProjects(loadedProjects);
+
+        const loadedTasks = await listTasks();
+        if (isCancelled) {
+          return;
+        }
+
+        const mappedTasks = loadedTasks.map((task) => mapTaskToView(task, loadedProjects));
+        setTasks(mappedTasks);
+        setSelectedTaskId((current) => {
+          if (current && mappedTasks.some((task) => task.id === current)) {
+            return current;
+          }
+
+          return mappedTasks[0]?.id ?? '';
+        });
+        setPageError(null);
+      } catch (error) {
+        if (!isCancelled) {
+          setPageError(error instanceof Error ? error.message : 'Failed to load backend data.');
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsBootstrapping(false);
+        }
+      }
+    };
+
+    void loadProjectsAndTasks();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadArtifacts = async () => {
+      if (!selectedTaskId) {
+        setArtifacts([]);
+        return;
+      }
+
+      try {
+        const loadedArtifacts = await listArtifacts(selectedTaskId);
+        const artifactContents = await Promise.all(
+          loadedArtifacts.map((artifact) => getArtifactContent(selectedTaskId, artifact.id)),
+        );
+        if (!isCancelled) {
+          setArtifacts(
+            artifactContents.map((artifact) => ({
+              id: artifact.id,
+              kind: artifact.kind,
+              path: artifact.repo_relative_path,
+              content: artifact.content,
+            })),
+          );
+          setPageError(null);
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setPageError(error instanceof Error ? error.message : 'Failed to load artifact content.');
+        }
+      }
+    };
+
+    void loadArtifacts();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedTaskId]);
+
+  const handleSubmit = async (submission: TaskSubmission) => {
+    setIsSubmitting(true);
+
+    try {
+      const createdTask = await createTask(submission);
+      const nextTask = mapTaskToView(createdTask, projects);
+
+      setTasks((current) => [nextTask, ...current]);
+      setSelectedTaskId(createdTask.id);
+      setPageError(null);
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : 'Failed to create task.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="shell">
+      <section className="hero">
+        <p className="eyebrow">SpecPilot MVP</p>
+        <h1>Plan-first change requests for C# repositories on GitLab</h1>
+        <p className="summary">
+          Capture a requirement, dispatch it to a local VS Code workflow, and review
+          generated spec packages before implementation starts.
+        </p>
+        <div className="hero-meta">
+          <span>{projects.length} project bindings</span>
+          <span>{tasks.length} backend tasks</span>
+          <span>{isBootstrapping ? 'Syncing backend...' : 'Backend connected'}</span>
+        </div>
+      </section>
+
+      {pageError ? <div className="status-banner error">{pageError}</div> : null}
+
+      <section className="layout">
+        <RequestComposer
+          projects={projects}
+          isSubmitting={isSubmitting}
+          onSubmit={handleSubmit}
+        />
+        <TaskList
+          tasks={tasks}
+          selectedTaskId={selectedTaskId}
+          onSelectTask={setSelectedTaskId}
+        />
+        <ArtifactPreview artifacts={artifacts} />
+      </section>
+    </main>
+  );
+}

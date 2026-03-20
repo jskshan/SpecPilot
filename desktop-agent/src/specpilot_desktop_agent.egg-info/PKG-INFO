@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: specpilot-desktop-agent
+Version: 0.1.0
+Summary: Windows desktop agent for SpecPilot
+Requires-Python: >=3.11
+Requires-Dist: httpx>=0.28.0

@@ -1,0 +1,8 @@
+Metadata-Version: 2.4
+Name: specpilot-backend
+Version: 0.1.0
+Summary: FastAPI orchestration service for SpecPilot
+Requires-Python: >=3.11
+Requires-Dist: fastapi>=0.115.0
+Requires-Dist: uvicorn[standard]>=0.34.0
+Requires-Dist: pydantic>=2.10.0

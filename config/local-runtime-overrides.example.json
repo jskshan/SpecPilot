@@ -1,0 +1,7 @@
+{
+  "SPEC_PILOT_LLM_API_KEY": "replace-with-local-api-key",
+  "SPEC_PILOT_LLM_BASE_URL": "http://llm.emc.com.tw:4000/v1",
+  "SPEC_PILOT_LLM_MODEL": "gpt-oss:120b",
+  "SPEC_PILOT_LLM_TEMPERATURE": 0.7,
+  "SPEC_PILOT_LLM_MAX_TOKENS": 1000
+}

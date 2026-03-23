@@ -104,6 +104,51 @@ scripts\start-dev.bat normal
 3. Agent: 會自動以 Test_Project profile 進入輪詢模式
 4. VS Code window mode: 預設為 hidden，可用 start-dev.bat 參數改成 minimized 或 normal
 
+目前預設的 desktop-agent 已會優先使用本地 OpenAI 相容端點：
+
+1. Base URL: http://llm.emc.com.tw:4000/v1
+2. Model: gpt-oss:120b
+3. Temperature: 0.7
+4. Max Tokens: 1000
+
+### Local Override File
+
+If you do not want to keep machine-specific values only in Windows environment variables, create config\local-runtime-overrides.json from config\local-runtime-overrides.example.json.
+
+1. Environment variables remain highest priority.
+2. The local override file is used only when the matching environment variable is not set.
+3. The file is ignored by git and is intended for local secrets such as SPEC_PILOT_LLM_API_KEY.
+
+若你要讓這個 LLM 正式生效，只需要在啟動 agent 前先設定 API key：
+
+```bat
+set SPEC_PILOT_LLM_API_KEY=YOUR_API_KEY
+```
+
+若你要覆寫預設值，也可以另外指定：
+
+```bat
+set SPEC_PILOT_SPEC_GENERATOR_MODE=llm
+set SPEC_PILOT_LLM_BASE_URL=http://llm.emc.com.tw:4000/v1
+set SPEC_PILOT_LLM_MODEL=gpt-oss:120b
+set SPEC_PILOT_LLM_TEMPERATURE=0.7
+set SPEC_PILOT_LLM_MAX_TOKENS=1000
+```
+
+Example local override file:
+
+```json
+{
+   "SPEC_PILOT_LLM_API_KEY": "replace-with-local-api-key",
+   "SPEC_PILOT_LLM_BASE_URL": "http://llm.emc.com.tw:4000/v1",
+   "SPEC_PILOT_LLM_MODEL": "gpt-oss:120b",
+   "SPEC_PILOT_LLM_TEMPERATURE": 0.7,
+   "SPEC_PILOT_LLM_MAX_TOKENS": 1000
+}
+```
+
+目前第一版會保留 extension 的 repo 掃描，但把 spec 內容生成改由 desktop-agent 呼叫 OpenAI 相容 API。若 LLM 失敗，預設會回退到 template fallback，並把狀態寫進 task diagnostics。
+
 如果你只想分別啟動，也可以分開執行：
 
 ```bat

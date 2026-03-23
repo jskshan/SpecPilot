@@ -9,6 +9,8 @@ export type SpecTaskPayload = {
   targetBranch?: string;
 };
 
+type SpecGeneratorMode = 'template' | 'llm';
+
 export type SpecArtifactResult = {
   kind: string;
   filePath: string;
@@ -20,6 +22,9 @@ export type SpecTaskResult = {
   artifacts: SpecArtifactResult[];
   generatedAt: string;
   extensionVersion: string;
+  generatorMode: SpecGeneratorMode;
+  workspacePath: string;
+  scanData: WorkspaceScanSummary;
   scanSummary: {
     solutionCount: number;
     projectCount: number;
@@ -43,6 +48,10 @@ const artifactDefinitions = [
   { kind: 'validation-checklist', filename: '04-validation-checklist.md' },
   { kind: 'gitlab-delivery', filename: '05-gitlab-delivery.md' },
 ] as const;
+
+function getSpecGeneratorMode(): SpecGeneratorMode {
+  return process.env.SPEC_PILOT_SPEC_GENERATOR_MODE?.trim().toLowerCase() === 'llm' ? 'llm' : 'template';
+}
 
 function getBridgeNamespace() {
   const namespaceValue = process.env.SPEC_PILOT_BRIDGE_NAMESPACE?.trim();
@@ -797,40 +806,54 @@ export async function runSpecTask(initialPayload?: SpecTaskPayload): Promise<Spe
   }
 
   const isAutomatedRun = Boolean(initialPayload);
+  const generatorMode = getSpecGeneratorMode();
 
   const targetBranch = payload.targetBranch ?? `spec/${payload.taskId}`;
   const outputDirectory = path.join(workspaceFolder.uri.fsPath, 'specs', 'changes', payload.taskId);
-  await mkdir(outputDirectory, { recursive: true });
+  if (generatorMode === 'template') {
+    await mkdir(outputDirectory, { recursive: true });
+  }
 
   const scan = await scanWorkspace(workspaceFolder.uri.fsPath);
 
-  const artifacts = createArtifactContent(
-    payload.taskId,
-    payload.title,
-    payload.request,
-    targetBranch,
-    scan,
-  );
-  await Promise.all(
-    Object.entries(artifacts).map(([filename, content]) =>
-      writeFile(path.join(outputDirectory, filename), content, 'utf8'),
-    ),
-  );
+  const artifacts: Record<string, string> = generatorMode === 'template'
+    ? createArtifactContent(
+      payload.taskId,
+      payload.title,
+      payload.request,
+      targetBranch,
+      scan,
+    )
+    : {};
+  if (generatorMode === 'template') {
+    await Promise.all(
+      Object.entries(artifacts).map(([filename, content]) =>
+        writeFile(path.join(outputDirectory, filename), content, 'utf8'),
+      ),
+    );
+  }
 
   const result: SpecTaskResult = {
     taskId: payload.taskId,
     outputDirectory,
-    artifacts: artifactDefinitions.map((artifact) => ({
+    artifacts: generatorMode === 'template' ? artifactDefinitions.map((artifact) => ({
       kind: artifact.kind,
       filePath: path.join(outputDirectory, artifact.filename),
-    })),
+    })) : [],
     generatedAt: new Date().toISOString(),
     extensionVersion: 'unknown',
+    generatorMode,
+    workspacePath: workspaceFolder.uri.fsPath,
+    scanData: scan,
     scanSummary: buildScanSummary(scan),
   };
 
   if (!isAutomatedRun) {
-    void vscode.window.showInformationMessage(`Spec package created at ${outputDirectory}`);
+    void vscode.window.showInformationMessage(
+      generatorMode === 'template'
+        ? `Spec package created at ${outputDirectory}`
+        : `Workspace scan completed. Desktop-agent LLM generation will write artifacts under ${outputDirectory}`,
+    );
   }
   return result;
 }

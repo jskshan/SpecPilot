@@ -39,7 +39,27 @@ export function ArtifactPreview({ artifacts, diagnostics }: ArtifactPreviewProps
               <span className="diagnostics-label">Generated</span>
               <strong>{diagnostics.generatedAt}</strong>
             </div>
+            <div>
+              <span className="diagnostics-label">Generator</span>
+              <strong>{diagnostics.generatorMode}</strong>
+            </div>
+            <div>
+              <span className="diagnostics-label">LLM Status</span>
+              <strong>{diagnostics.llmStatus}</strong>
+            </div>
           </div>
+
+          {diagnostics.generatorMode === 'llm' ? (
+            <div className="diagnostics-section">
+              <span className="diagnostics-label">LLM Model</span>
+              <div className="chip-row">
+                <span className="detail-chip">{diagnostics.llmModel}</span>
+                <span className="detail-chip">temp={diagnostics.llmTemperature}</span>
+                <span className="detail-chip">max_tokens={diagnostics.llmMaxTokens}</span>
+                {diagnostics.llmErrorMessage ? <span className="detail-chip muted">{diagnostics.llmErrorMessage}</span> : null}
+              </div>
+            </div>
+          ) : null}
 
           <div className="diagnostics-section">
             <span className="diagnostics-label">Legacy Desktop Projects</span>

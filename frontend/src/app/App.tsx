@@ -65,6 +65,12 @@ function mapDiagnostics(task: TaskRecord): TaskDiagnosticsView | null {
   return {
     extensionVersion: task.diagnostics.extension_version ?? 'unknown',
     generatedAt: task.diagnostics.generated_at ? new Date(task.diagnostics.generated_at).toLocaleString() : 'unknown',
+    generatorMode: task.diagnostics.generator_mode ?? 'template',
+    llmStatus: task.diagnostics.llm_status ?? 'disabled',
+    llmModel: task.diagnostics.llm_model_used ?? 'n/a',
+    llmTemperature: task.diagnostics.llm_temperature != null ? String(task.diagnostics.llm_temperature) : 'n/a',
+    llmMaxTokens: task.diagnostics.llm_max_tokens != null ? String(task.diagnostics.llm_max_tokens) : 'n/a',
+    llmErrorMessage: task.diagnostics.llm_error_message ?? '',
     legacyDesktopProjects: scanSummary.legacy_desktop_project_paths,
     configKinds: scanSummary.config_kinds,
     configFiles: scanSummary.config_files,

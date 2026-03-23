@@ -182,7 +182,7 @@ class VSCodeBridge:
             print(" ".join(f'"{part}"' if " " in part else part for part in command))
 
         try:
-            # 中文註解：目前 extension 必須依附 VS Code workbench 執行，這裡將視窗模式降為 minimized，避免 create task 後搶到前景焦點。
+            # 中文註解：目前 extension 必須依附 VS Code workbench 執行，這裡依 hidden/minimized/normal 模式控制自動化視窗的可見性。
             launch_options = self._build_launch_options()
             process = subprocess.Popen(
                 command,
@@ -264,9 +264,16 @@ class VSCodeBridge:
 
         return {
             "artifacts": artifacts,
+            "scan_data": {
+                "workspacePath": result.get("workspacePath"),
+                "outputDirectory": result.get("outputDirectory"),
+                "scan": result.get("scanData") or {},
+                "scanSummary": result.get("scanSummary") or {},
+            },
             "diagnostics": {
                 "generated_at": result.get("generatedAt"),
                 "extension_version": result.get("extensionVersion"),
+                "generator_mode": result.get("generatorMode") or "template",
                 "scan_summary": {
                     "solution_count": ((result.get("scanSummary") or {}).get("solutionCount") or 0),
                     "project_count": ((result.get("scanSummary") or {}).get("projectCount") or 0),

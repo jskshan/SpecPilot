@@ -40,13 +40,15 @@ The platform is split into four parts:
 
 1. docs/architecture/system-design.md: system design for the platform.
 2. docs/architecture/mvp-roadmap.md: phased implementation plan.
-3. docs/user-guide/test-project-winforms-usage.md: step-by-step user guide for planning changes to the Test_Project WinForms sample through the current frontend workflow.
-4. config/agent-profiles.json: profile registry used by backend startup seeding and desktop-agent profile selection.
-5. docs/spec-templates/change-request-template.md: request intake template.
-6. docs/spec-templates/impact-analysis-template.md: impact analysis template.
-7. docs/spec-templates/change-spec-template.md: implementation-neutral change spec.
-8. docs/spec-templates/validation-checklist-template.md: validation and acceptance checklist.
-9. docs/spec-templates/gitlab-delivery-template.md: GitLab branch and merge request handoff template.
+3. docs/architecture/llm-spec-generation.md: minimal-change LLM generation design that preserves extension scanning and moves markdown generation into the desktop-agent.
+4. docs/README.md: documentation index.
+5. docs/user-guide/test-project-winforms-usage.md: step-by-step user guide for planning changes to the Test_Project WinForms sample through the current frontend workflow.
+6. config/agent-profiles.json: profile registry used by backend startup seeding and desktop-agent profile selection.
+7. docs/spec-templates/change-request-template.md: request intake template.
+8. docs/spec-templates/impact-analysis-template.md: impact analysis template.
+9. docs/spec-templates/change-spec-template.md: implementation-neutral change spec.
+10. docs/spec-templates/validation-checklist-template.md: validation and acceptance checklist.
+11. docs/spec-templates/gitlab-delivery-template.md: GitLab branch and merge request handoff template.
 
 ## Windows Scripts
 
@@ -74,6 +76,7 @@ The repository includes batch files under scripts/ for common local tasks.
 6. Run scripts\install-extension-local.bat when you want to install the extension into local VS Code.
 7. Run scripts\run-agent-profile.bat <profile-id> when you want to smoke test a specific desktop-agent profile.
 8. Run scripts\run-agent-profile-debug.bat <profile-id> when you need the exact VS Code launch command and bridge paths for debugging. The debug launcher pauses before closing by default.
+9. If you want machine-local settings without committing secrets, copy config\local-runtime-overrides.example.json to config\local-runtime-overrides.json and place values like SPEC_PILOT_LLM_API_KEY there. Environment variables still take priority over the local override file.
 
 ## VS Code Extension Packaging Notes
 
@@ -83,3 +86,5 @@ The repository includes batch files under scripts/ for common local tasks.
 4. The desktop-agent now prefers launching the GUI executable and will auto-resolve code.cmd to Code.exe when possible to avoid Windows file-handle conflicts around debug.log.
 5. The desktop-agent supports SPEC_PILOT_VSCODE_WINDOW_MODE. The current default profile uses hidden so task execution tries to keep the VS Code automation window out of view.
 6. scripts\start-dev.bat also accepts normal, minimized, or hidden as its first argument and forwards that mode to the auto-started agent.
+7. The desktop-agent now defaults to an OpenAI-compatible local endpoint at http://llm.emc.com.tw:4000/v1 with model gpt-oss:120b, temperature 0.7, and max tokens 1000. Set SPEC_PILOT_LLM_API_KEY before running the agent so llm mode can be used without falling back to templates.
+8. The desktop-agent also supports a local untracked override file at config\local-runtime-overrides.json. Use it for machine-specific secrets or overrides when you do not want to rely only on Windows environment variables. Explicit environment variables override values from that file.

@@ -70,6 +70,14 @@ export type TaskScanSummaryRecord = {
 export type TaskDiagnosticsRecord = {
   generated_at: string | null;
   extension_version: string | null;
+  generator_mode?: string | null;
+  llm_generation_attempted?: boolean;
+  llm_model_used?: string | null;
+  llm_temperature?: number | null;
+  llm_max_tokens?: number | null;
+  llm_status?: string | null;
+  llm_error_message?: string | null;
+  output_directory?: string | null;
   scan_summary: TaskScanSummaryRecord | null;
 };
 
@@ -111,6 +119,12 @@ export type ArtifactView = {
 export type TaskDiagnosticsView = {
   extensionVersion: string;
   generatedAt: string;
+  generatorMode: string;
+  llmStatus: string;
+  llmModel: string;
+  llmTemperature: string;
+  llmMaxTokens: string;
+  llmErrorMessage: string;
   legacyDesktopProjects: string[];
   configKinds: string[];
   configFiles: string[];

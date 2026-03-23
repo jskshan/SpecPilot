@@ -39,6 +39,14 @@ class TaskScanSummaryRead(BaseModel):
 class TaskDiagnosticsRead(BaseModel):
     generated_at: str | None = None
     extension_version: str | None = None
+    generator_mode: str | None = None
+    llm_generation_attempted: bool = False
+    llm_model_used: str | None = None
+    llm_temperature: float | None = None
+    llm_max_tokens: int | None = None
+    llm_status: str | None = None
+    llm_error_message: str | None = None
+    output_directory: str | None = None
     scan_summary: TaskScanSummaryRead | None = None
 
 

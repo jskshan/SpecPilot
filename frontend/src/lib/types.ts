@@ -15,13 +15,34 @@ export type ProjectRecord = {
   gitlab_project_id: string;
   repository_url: string;
   default_branch: string;
+  agent_profile_id?: string | null;
 };
 
 export type ProjectDraft = Omit<ProjectRecord, 'id'>;
 
+export type AgentProfileRuntimeRecord = {
+  machine_name: string;
+  repo_path: string;
+  bridge_namespace: string;
+  poll_interval_seconds: number;
+  vscode_window_mode: string;
+};
+
+export type AgentProfileRecord = {
+  id: string;
+  display_name: string;
+  description: string;
+  seed_project_binding: boolean;
+  default_for_frontend: boolean;
+  default_for_agent: boolean;
+  project: ProjectDraft;
+  runtime: AgentProfileRuntimeRecord;
+};
+
 export type TaskRecord = {
   id: string;
   project_id: string;
+  agent_profile_id?: string | null;
   title: string;
   raw_request: string;
   normalized_request: string;

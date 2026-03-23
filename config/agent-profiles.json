@@ -1,0 +1,27 @@
+{
+  "profiles": [
+    {
+      "id": "test-project-winforms",
+      "display_name": "Test_Project WinForms Demo",
+      "description": "Legacy WinForms desktop sample for SpecPilot planning",
+      "seed_project_binding": true,
+      "default_for_frontend": true,
+      "default_for_agent": true,
+      "project": {
+        "name": "Test_Project WinForms Demo",
+        "description": "Legacy WinForms desktop sample for SpecPilot planning",
+        "gitlab_project_id": "test-project-winforms-demo",
+        "repository_url": "https://gitlab.example.com/group/test-project.git",
+        "default_branch": "main",
+        "agent_profile_id": "test-project-winforms"
+      },
+      "runtime": {
+        "machine_name": "test-project-winforms-machine",
+        "repo_path": "../Test_Project",
+        "bridge_namespace": "desktop-agent-test-project",
+        "poll_interval_seconds": 5,
+        "vscode_window_mode": "hidden"
+      }
+    }
+  ]
+}

@@ -13,6 +13,11 @@ export function activate(context: vscode.ExtensionContext) {
   const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
   const extensionVersion = String(context.extension.packageJSON.version ?? 'unknown');
 
+  const closeAutomationWindow = async () => {
+    // 中文註解：agent 啟動的是隔離的 Extension Development Host；背景任務完成後主動關閉，避免殘留視窗造成後續啟動干擾。
+    await vscode.commands.executeCommand('workbench.action.closeWindow');
+  };
+
   const executeTask = async (payload?: SpecTaskPayload): Promise<SpecTaskResult | void> => {
     const result = await runSpecTask(payload);
     if (!result) {
@@ -55,8 +60,13 @@ export function activate(context: vscode.ExtensionContext) {
         await writeTaskResult(workspaceFolder.uri.fsPath, result);
       }
       await clearPendingTaskRequest(workspaceFolder.uri.fsPath);
+      if (result) {
+        setTimeout(() => {
+          void closeAutomationWindow();
+        }, 300);
+      }
     } catch (error) {
-      void vscode.window.showErrorMessage(
+      console.error(
         `SpecPilot failed to process pending task: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     } finally {

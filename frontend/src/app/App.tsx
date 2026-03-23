@@ -3,17 +3,17 @@ import { ArtifactPreview } from '../features/artifacts/ArtifactPreview';
 import { RequestComposer } from '../features/chat/RequestComposer';
 import { TaskList } from '../features/tasks/TaskList';
 import {
-  createProject,
   createTask,
   getArtifactContent,
+  listAgentProfiles,
   getTask,
   listArtifacts,
   listProjects,
   listTasks,
 } from '../lib/api';
 import type {
+  AgentProfileRecord,
   ArtifactView,
-  ProjectDraft,
   ProjectRecord,
   TaskRecord,
   TaskDiagnosticsView,
@@ -21,16 +21,25 @@ import type {
   TaskView,
 } from '../lib/types';
 
-const defaultProjectDraft: ProjectDraft = {
-  name: 'Sample C# Service',
-  description: 'Default GitLab-backed C# project for local MVP testing',
-  gitlab_project_id: 'sample-csharp-service',
-  repository_url: 'https://gitlab.example.com/group/sample-csharp-service.git',
-  default_branch: 'main',
-};
-
 function formatSyncTime() {
   return new Date().toLocaleString();
+}
+
+function sortProjectsByDefaultProfile(projects: ProjectRecord[], profiles: AgentProfileRecord[]): ProjectRecord[] {
+  const defaultProfile = profiles.find((profile) => profile.default_for_frontend) ?? profiles[0];
+  if (!defaultProfile) {
+    return projects;
+  }
+
+  return [...projects].sort((left, right) => {
+    if (left.gitlab_project_id === defaultProfile.project.gitlab_project_id) {
+      return -1;
+    }
+    if (right.gitlab_project_id === defaultProfile.project.gitlab_project_id) {
+      return 1;
+    }
+    return left.name.localeCompare(right.name);
+  });
 }
 
 function mapTaskToView(task: TaskRecord, projects: ProjectRecord[]): TaskView {
@@ -63,6 +72,7 @@ function mapDiagnostics(task: TaskRecord): TaskDiagnosticsView | null {
 }
 
 export function App() {
+  const [agentProfiles, setAgentProfiles] = useState<AgentProfileRecord[]>([]);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [tasks, setTasks] = useState<TaskView[]>([]);
   const [artifacts, setArtifacts] = useState<ArtifactView[]>([]);
@@ -79,24 +89,21 @@ export function App() {
       setIsBootstrapping(true);
 
       try {
-        let loadedProjects = await listProjects();
-        if (loadedProjects.length === 0) {
-          const createdProject = await createProject(defaultProjectDraft);
-          loadedProjects = [createdProject];
-        }
+        const [loadedProfiles, loadedProjects, loadedTasks] = await Promise.all([
+          listAgentProfiles(),
+          listProjects(),
+          listTasks(),
+        ]);
+        const orderedProjects = sortProjectsByDefaultProfile(loadedProjects, loadedProfiles);
 
         if (isCancelled) {
           return;
         }
 
-        setProjects(loadedProjects);
+        setAgentProfiles(loadedProfiles);
+        setProjects(orderedProjects);
 
-        const loadedTasks = await listTasks();
-        if (isCancelled) {
-          return;
-        }
-
-        const mappedTasks = loadedTasks.map((task) => mapTaskToView(task, loadedProjects));
+        const mappedTasks = loadedTasks.map((task) => mapTaskToView(task, orderedProjects));
         setTasks(mappedTasks);
         setSelectedTaskId((current) => {
           if (current && mappedTasks.some((task) => task.id === current)) {
@@ -197,6 +204,7 @@ export function App() {
         </p>
         <div className="hero-meta">
           <span>{projects.length} project bindings</span>
+          <span>{agentProfiles.length} agent profiles</span>
           <span>{tasks.length} backend tasks</span>
           <span>{isBootstrapping ? 'Syncing backend...' : 'Backend connected'}</span>
         </div>

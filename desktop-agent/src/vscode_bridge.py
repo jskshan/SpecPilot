@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import ctypes
 import json
+import os
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -14,6 +17,19 @@ def _task_value(task: dict[str, object], key: str, fallback: str) -> str:
     return fallback
 
 
+def _resolve_vscode_executable(command: str) -> str:
+    resolved_command = shutil.which(command) or command
+    command_path = Path(resolved_command)
+    if command_path.name.lower() not in {"code.cmd", "code"}:
+        return resolved_command
+
+    gui_executable = command_path.resolve().parents[1] / "Code.exe"
+    if gui_executable.exists():
+        return str(gui_executable)
+
+    return resolved_command
+
+
 class VSCodeBridge:
     def __init__(
         self,
@@ -21,11 +37,70 @@ class VSCodeBridge:
         code_command: str = "code",
         extension_dev_path: str | None = None,
         bridge_namespace: str = "desktop-agent",
+        vscode_window_mode: str = "normal",
     ) -> None:
         self.repo_path = Path(repo_path)
         self.code_command = code_command
+        self.launch_command = _resolve_vscode_executable(code_command)
         self.extension_dev_path = Path(extension_dev_path) if extension_dev_path else None
         self.bridge_namespace = bridge_namespace.strip() or "desktop-agent"
+        self.vscode_window_mode = (vscode_window_mode or "normal").strip().lower()
+        self.debug_launch = __import__("os").environ.get("SPEC_PILOT_DEBUG_VSCODE_LAUNCH", "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
+
+    def _build_launch_options(self) -> dict[str, object]:
+        launch_options: dict[str, object] = {
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
+
+        if os.name != "nt":
+            return launch_options
+
+        if self.vscode_window_mode not in {"minimized", "hidden"}:
+            return launch_options
+
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startupinfo.wShowWindow = 0 if self.vscode_window_mode == "hidden" else 7
+        launch_options["startupinfo"] = startupinfo
+        return launch_options
+
+    def _hide_process_windows(self, process_id: int, timeout_seconds: float = 10.0) -> None:
+        if os.name != "nt":
+            return
+
+        user32 = ctypes.windll.user32
+        hidden_any_window = False
+        deadline = time.time() + timeout_seconds
+
+        while time.time() < deadline:
+            window_handles: list[int] = []
+
+            @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+            def enum_windows_callback(hwnd: int, _lparam: int) -> bool:
+                window_process_id = ctypes.c_ulong()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(window_process_id))
+                if window_process_id.value != process_id:
+                    return True
+                if user32.IsWindowVisible(hwnd):
+                    window_handles.append(hwnd)
+                return True
+
+            user32.EnumWindows(enum_windows_callback, 0)
+
+            for hwnd in window_handles:
+                user32.ShowWindow(hwnd, 0)
+                hidden_any_window = True
+
+            if hidden_any_window:
+                return
+
+            time.sleep(0.2)
 
     def _task_namespace(self, task_id: str) -> str:
         return f"{self.bridge_namespace}-{task_id}"
@@ -38,6 +113,26 @@ class VSCodeBridge:
 
     def _result_path(self, task_id: str) -> Path:
         return self._bridge_directory(task_id) / f"result-{task_id}.json"
+
+    def _user_data_dir(self, task_id: str) -> Path:
+        return self._bridge_directory(task_id) / "vscode-user-data"
+
+    def _prepare_user_data_dir(self, task_id: str) -> Path:
+        user_data_dir = self._user_data_dir(task_id)
+        settings_directory = user_data_dir / "User"
+        settings_directory.mkdir(parents=True, exist_ok=True)
+
+        settings_path = settings_directory / "settings.json"
+        settings_payload = {
+            # 中文註解：這個 user-data-dir 只給 agent 任務使用，直接停用 workspace trust 與 startup UI，避免自動化流程被互動視窗阻塞。
+            "security.workspace.trust.enabled": False,
+            "security.workspace.trust.startupPrompt": "never",
+            "workbench.startupEditor": "none",
+            "window.restoreWindows": "none",
+            "update.mode": "none",
+        }
+        settings_path.write_text(json.dumps(settings_payload, indent=2), encoding="utf8")
+        return user_data_dir
 
     def _write_request_file(self, task_id: str, title: str, raw_request: str, target_branch: str) -> None:
         bridge_directory = self._bridge_directory(task_id)
@@ -53,12 +148,16 @@ class VSCodeBridge:
     def _launch_vscode(self, task_id: str) -> None:
         bridge_directory = self._bridge_directory(task_id)
         bridge_directory.mkdir(parents=True, exist_ok=True)
+        user_data_dir = self._prepare_user_data_dir(task_id)
 
         command = [
-            self.code_command,
+            self.launch_command,
             "--new-window",
+            "--disable-workspace-trust",
+            "--skip-welcome",
+            "--skip-release-notes",
             "--user-data-dir",
-            str(bridge_directory / "vscode-user-data"),
+            str(user_data_dir),
         ]
 
         if self.extension_dev_path is not None:
@@ -66,21 +165,45 @@ class VSCodeBridge:
 
         command.append(str(self.repo_path))
 
-        launch_environment = dict(__import__("os").environ)
+        launch_environment = dict(os.environ)
         launch_environment["SPEC_PILOT_BRIDGE_NAMESPACE"] = self._task_namespace(task_id)
 
-        subprocess.run(
-            command,
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            env=launch_environment,
-        )
+        if self.debug_launch:
+            print("[SpecPilot][debug] task id:", task_id)
+            print("[SpecPilot][debug] bridge directory:", bridge_directory)
+            print("[SpecPilot][debug] request path:", self._request_path(task_id))
+            print("[SpecPilot][debug] result path:", self._result_path(task_id))
+            print("[SpecPilot][debug] vscode user data dir:", user_data_dir)
+            print("[SpecPilot][debug] launch namespace:", launch_environment["SPEC_PILOT_BRIDGE_NAMESPACE"])
+            print("[SpecPilot][debug] configured code command:", self.code_command)
+            print("[SpecPilot][debug] resolved launch executable:", self.launch_command)
+            print("[SpecPilot][debug] vscode window mode:", self.vscode_window_mode)
+            print("[SpecPilot][debug] launch command:")
+            print(" ".join(f'"{part}"' if " " in part else part for part in command))
+
+        try:
+            # 中文註解：目前 extension 必須依附 VS Code workbench 執行，這裡將視窗模式降為 minimized，避免 create task 後搶到前景焦點。
+            launch_options = self._build_launch_options()
+            process = subprocess.Popen(
+                command,
+                env=launch_environment,
+                **launch_options,
+            )
+            if self.vscode_window_mode == "hidden":
+                # 中文註解：GUI app 啟動瞬間仍可能短暫顯示，這裡依 PID 枚舉視窗並再做一次強制隱藏，盡量把可見時間壓到最低。
+                self._hide_process_windows(process.pid)
+        except FileNotFoundError as error:
+            raise RuntimeError(
+                f"VS Code command not found: {self.launch_command}. Set SPEC_PILOT_CODE_COMMAND to Code.exe, code.cmd, or the full VS Code executable path."
+            ) from error
 
     def _wait_for_result(self, task_id: str, timeout_seconds: float = 30.0) -> dict[str, object]:
         result_path = self._result_path(task_id)
         deadline = time.time() + timeout_seconds
         last_decode_error: str | None = None
+
+        if self.debug_launch:
+            print("[SpecPilot][debug] waiting for result file:", result_path)
 
         while time.time() < deadline:
             if result_path.exists():

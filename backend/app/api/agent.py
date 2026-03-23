@@ -4,13 +4,16 @@ from app.schemas.agent import (
     ArtifactSyncRequest,
     ArtifactSyncResponse,
     AgentHeartbeat,
+    AgentPollRequest,
     AgentPollResponse,
     RunEventCreate,
     RunEventRead,
 )
+from app.schemas.profile import AgentProfileRead
 from app.services.orchestrator import (
     get_task,
     ingest_run_event,
+    list_agent_profiles,
     poll_next_task,
     register_heartbeat,
     sync_artifact_contents,
@@ -25,9 +28,14 @@ def post_heartbeat(payload: AgentHeartbeat) -> dict[str, str]:
     return {"status": "recorded"}
 
 
+@router.get("/profiles", response_model=list[AgentProfileRead])
+def get_profiles() -> list[AgentProfileRead]:
+    return list_agent_profiles()
+
+
 @router.post("/poll", response_model=AgentPollResponse)
-def post_poll() -> AgentPollResponse:
-    task = poll_next_task()
+def post_poll(payload: AgentPollRequest) -> AgentPollResponse:
+    task = poll_next_task(payload.profile_id)
     return AgentPollResponse(task=task)
 
 

@@ -35,3 +35,7 @@ class EventReporter:
         response.raise_for_status()
         data = response.json()
         return int(data.get("updated_count", 0))
+
+    def mark_failed(self, task_id: str) -> None:
+        response = self.client.post(f"/tasks/{task_id}/reject")
+        response.raise_for_status()

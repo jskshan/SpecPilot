@@ -5,8 +5,10 @@ from collections import defaultdict
 from uuid import uuid4
 
 from app.schemas.agent import ArtifactSyncItem, AgentHeartbeat, RunEventCreate, RunEventRead
+from app.schemas.profile import AgentProfileRead
 from app.schemas.project import ProjectCreate, ProjectRead
 from app.schemas.task import ArtifactContentRead, ArtifactRead, TaskCreate, TaskDiagnosticsRead, TaskRead
+from app.services.profile_registry import load_agent_profiles
 
 _projects: dict[str, ProjectRead] = {}
 _tasks: dict[str, TaskRead] = {}
@@ -23,9 +25,34 @@ def _slugify(value: str) -> str:
 
 
 def create_project(payload: ProjectCreate) -> ProjectRead:
+    existing_project = next(
+        (
+            project
+            for project in _projects.values()
+            if project.gitlab_project_id == payload.gitlab_project_id and payload.gitlab_project_id
+        ),
+        None,
+    )
+    if existing_project is not None:
+        return existing_project
+
     project = ProjectRead(id=f"project-{uuid4().hex[:8]}", **payload.model_dump())
     _projects[project.id] = project
     return project
+
+
+def ensure_default_projects() -> list[ProjectRead]:
+    # 中文註解：所有固定專案改由 agent profile registry 管理，backend 啟動時依 profile 決定要 seed 哪些 project binding。
+    created_projects: list[ProjectRead] = []
+    for profile in load_agent_profiles():
+        if not profile.seed_project_binding:
+            continue
+        created_projects.append(create_project(profile.project))
+    return created_projects
+
+
+def list_agent_profiles() -> list[AgentProfileRead]:
+    return load_agent_profiles()
 
 
 def list_projects() -> list[ProjectRead]:
@@ -132,10 +159,12 @@ def create_task(payload: TaskCreate) -> TaskRead:
     task_id = f"task-{uuid4().hex[:8]}"
     branch_name = payload.target_branch or f"spec/{task_id}-{_slugify(payload.title)}"
     normalized_request = " ".join(payload.raw_request.split())
+    project = _projects.get(payload.project_id)
 
     task = TaskRead(
         id=task_id,
         project_id=payload.project_id,
+        agent_profile_id=project.agent_profile_id if project is not None else None,
         title=payload.title,
         raw_request=payload.raw_request,
         normalized_request=normalized_request,
@@ -144,7 +173,6 @@ def create_task(payload: TaskCreate) -> TaskRead:
         artifact_count=5,
     )
     _tasks[task.id] = task
-    project = _projects.get(task.project_id)
 
     artifact_specs = [
         ("change-request", "01-change-request.md"),
@@ -241,8 +269,19 @@ def register_heartbeat(payload: AgentHeartbeat) -> None:
     _heartbeats.append(payload)
 
 
-def poll_next_task() -> TaskRead | None:
-    queued_task = next((task for task in _tasks.values() if task.state == "Queued"), None)
+def poll_next_task(profile_id: str | None = None) -> TaskRead | None:
+    queued_task = next(
+        (
+            task
+            for task in _tasks.values()
+            if task.state == "Queued"
+            and (
+                (profile_id is None and task.agent_profile_id is None)
+                or task.agent_profile_id == profile_id
+            )
+        ),
+        None,
+    )
     if queued_task is None:
         return None
 
@@ -257,7 +296,7 @@ def ingest_run_event(payload: RunEventCreate) -> RunEventRead:
 
     task = _tasks.get(payload.task_id)
     if task is not None:
-        next_state = {
+        next_state = "Failed" if payload.level.lower() == "error" else {
             "collect_context": "RunningPlan",
             "write_artifacts": "WritingArtifacts",
             "publish_result": "ReviewPending",

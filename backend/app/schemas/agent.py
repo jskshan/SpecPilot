@@ -6,6 +6,12 @@ from app.schemas.task import TaskDiagnosticsRead, TaskRead
 class AgentHeartbeat(BaseModel):
     machine_name: str = Field(min_length=1)
     repo_path: str = Field(min_length=1)
+    profile_id: str | None = None
+
+
+class AgentPollRequest(BaseModel):
+    machine_name: str = Field(min_length=1)
+    profile_id: str | None = None
 
 
 class AgentPollResponse(BaseModel):

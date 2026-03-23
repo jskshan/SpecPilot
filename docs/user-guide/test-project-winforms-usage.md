@@ -23,9 +23,22 @@
 目前版本尚未自動化的部分：
 
 1. 前端尚未提供專案綁定建立頁面。
-2. 建立 task 後，desktop agent 仍需手動執行一次。
+2. 若未使用 scripts\start-dev.bat，則 desktop agent 仍需手動執行一次或指定 profile 啟動。
 3. 尚未自動建立 commit、branch push、GitLab merge request。
 4. 尚未直接修改 Test_Project 原始碼。
+
+## Agent Profile 模型
+
+目前版本已將固定專案改為正式的 agent profile registry，設定檔位置如下：
+
+config/agent-profiles.json
+
+每個 profile 同時描述兩類資訊：
+
+1. project binding：顯示在前端 Project 選單的專案資料。
+2. runtime defaults：desktop agent 的 machine name、repo path、bridge namespace 與輪詢秒數。
+
+這表示後續如果要再加入第二個固定專案，不需要再修改 backend 與 frontend 原始碼，只需要新增一筆 profile 設定，必要時再補一支對應的快捷 bat。
 
 ## 目標專案特性
 
@@ -76,10 +89,20 @@ scripts\install-deps.bat
 scripts\start-dev.bat
 ```
 
+若你想明確控制 create task 後 agent 啟動的 VS Code 視窗模式，也可以用：
+
+```bat
+scripts\start-dev.bat hidden
+scripts\start-dev.bat minimized
+scripts\start-dev.bat normal
+```
+
 啟動後預設網址：
 
 1. Backend: http://127.0.0.1:8000
 2. Frontend: http://127.0.0.1:5173
+3. Agent: 會自動以 Test_Project profile 進入輪詢模式
+4. VS Code window mode: 預設為 hidden，可用 start-dev.bat 參數改成 minimized 或 normal
 
 如果你只想分別啟動，也可以分開執行：
 
@@ -90,7 +113,9 @@ scripts\run-frontend.bat
 
 ## 建立 Test_Project 綁定
 
-目前前端沒有建立 project binding 的頁面，所以第一次要用 PowerShell 建立一筆專案綁定資料。
+使用目前版本時，如果 backend 是最新版本，啟動後會根據 config/agent-profiles.json 自動建立已啟用的 project binding，並顯示在前端 Project 選單中。
+
+若你使用的是舊版 backend，或想手動補建一筆資料，也可以用 PowerShell 建立專案綁定。
 
 在 PowerShell 執行：
 
@@ -175,33 +200,60 @@ Create task
 
 ## 執行 desktop agent
 
-建立 task 之後，需要手動執行一次 desktop agent，讓它把前端建立的 task 帶去 Test_Project 掃描。
+如果你是用 scripts\start-dev.bat 啟動整套系統，desktop agent 會自動在背景輪詢，不需要再手動執行 bat。
+
+只有在下列情況才需要手動執行 desktop agent：
+
+1. 你是分開啟動 backend 與 frontend，沒有透過 scripts\start-dev.bat
+2. 你要單獨除錯 agent
+
+建立 task 之後，若需要手動執行一次 desktop agent，讓它把前端建立的 task 帶去 Test_Project 掃描。
 
 最簡單的做法是在 SpecPilot 根目錄開一個新的 cmd 視窗，直接執行：
 
 ```bat
-scripts\run-agent-test-project.bat
+scripts\run-agent-profile.bat test-project-winforms
 ```
 
-這支 bat 已經幫你預設好 Test_Project 範例所需的環境變數。
+這支 bat 會先選定 profile，再由 desktop-agent 從 config/agent-profiles.json 讀出 Test_Project 範例所需的預設值。
 
 如果你想手動指定參數，也可以改用以下方式：
 
 ```bat
 set SPEC_PILOT_API_BASE_URL=http://127.0.0.1:8000
-set SPEC_PILOT_MACHINE_NAME=test-project-winforms-machine
-set SPEC_PILOT_REPO_PATH=D:\38.AutoTuningTool_Spec-Driven_Development\Source_Code\Test_Project
+set SPEC_PILOT_AGENT_PROFILE=test-project-winforms
 set SPEC_PILOT_CODE_COMMAND=C:\Users\02132\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd
 set SPEC_PILOT_EXTENSION_DEV_PATH=D:\38.AutoTuningTool_Spec-Driven_Development\Source_Code\SpecPilot\vscode-extension
-set SPEC_PILOT_BRIDGE_NAMESPACE=desktop-agent
-scripts\run-agent.bat
+scripts\run-agent-profile.bat %SPEC_PILOT_AGENT_PROFILE%
 ```
 
 說明：
 
-1. SPEC_PILOT_REPO_PATH 是最重要的設定，必須指向 Test_Project。
+1. SPEC_PILOT_AGENT_PROFILE 會決定採用哪一組固定專案設定。
 2. SPEC_PILOT_EXTENSION_DEV_PATH 讓 agent 使用目前 SpecPilot repo 內的 extension source。
-3. scripts\run-agent-test-project.bat 內部仍然是呼叫 run-agent.bat，所以也是 one-shot 模式，跑完一次就會結束，這是正常行為。
+3. scripts\run-agent-profile.bat 內部仍然是呼叫 run-agent.bat，所以也是 one-shot 模式，跑完一次就會結束，這是正常行為。
+
+### Reject 問題的 debug 模式
+
+如果 task 在前端變成 Failed，或 backend log 出現 reject，但你不知道 VS Code 是否真的被喚起，可以改用：
+
+```bat
+scripts\run-agent-profile-debug.bat test-project-winforms
+```
+
+這支腳本會固定使用 one-shot 模式，並額外印出：
+
+1. agent 實際解析後的 profile、repo path、bridge namespace。
+2. VS Code CLI 的完整啟動命令列。
+3. request path、result path、vscode-user-data 目錄位置。
+
+腳本預設會在結束前停住，方便直接從視窗讀錯誤訊息；若你是從既有 terminal 執行且不想停住，可以先設定 SPEC_PILOT_DEBUG_NO_PAUSE=1。
+
+若你原本設定的是 code.cmd，desktop-agent 現在會優先轉成同一套安裝下的 Code.exe 來開視窗，以避開 Windows 對 VS Code 安裝目錄 debug.log 的檔案鎖定問題。
+
+目前 profile 預設也會把 SPEC_PILOT_VSCODE_WINDOW_MODE 設為 minimized，因此 create task 後 agent 雖然仍會啟動一個 VS Code workbench 來跑 extension，但它會以最小化方式啟動，避免直接跳到前景打斷操作。若你需要恢復可見視窗，可先設定 SPEC_PILOT_VSCODE_WINDOW_MODE=normal 再啟動 agent。
+
+這樣就能快速區分是 backend 連線問題、VS Code CLI 啟動問題，還是 extension 沒有成功寫出 result file。
 
 ## 使用者在前端會看到什麼
 

@@ -1,4 +1,5 @@
 import type {
+  AgentProfileRecord,
   ArtifactContentRecord,
   ArtifactRecord,
   ProjectDraft,
@@ -27,6 +28,10 @@ export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T>
 
 export function listProjects(): Promise<ProjectRecord[]> {
   return fetchJson<ProjectRecord[]>('/projects');
+}
+
+export function listAgentProfiles(): Promise<AgentProfileRecord[]> {
+  return fetchJson<AgentProfileRecord[]>('/agent/profiles');
 }
 
 export function createProject(payload: ProjectDraft): Promise<ProjectRecord> {

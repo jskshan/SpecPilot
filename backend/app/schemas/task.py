@@ -45,6 +45,7 @@ class TaskDiagnosticsRead(BaseModel):
 class TaskRead(BaseModel):
     id: str
     project_id: str
+    agent_profile_id: str | None = None
     title: str
     raw_request: str
     normalized_request: str

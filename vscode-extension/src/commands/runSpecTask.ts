@@ -796,6 +796,8 @@ export async function runSpecTask(initialPayload?: SpecTaskPayload): Promise<Spe
     return;
   }
 
+  const isAutomatedRun = Boolean(initialPayload);
+
   const targetBranch = payload.targetBranch ?? `spec/${payload.taskId}`;
   const outputDirectory = path.join(workspaceFolder.uri.fsPath, 'specs', 'changes', payload.taskId);
   await mkdir(outputDirectory, { recursive: true });
@@ -827,6 +829,8 @@ export async function runSpecTask(initialPayload?: SpecTaskPayload): Promise<Spe
     scanSummary: buildScanSummary(scan),
   };
 
-  void vscode.window.showInformationMessage(`Spec package created at ${outputDirectory}`);
+  if (!isAutomatedRun) {
+    void vscode.window.showInformationMessage(`Spec package created at ${outputDirectory}`);
+  }
   return result;
 }

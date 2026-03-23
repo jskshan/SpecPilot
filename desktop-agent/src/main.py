@@ -9,6 +9,8 @@ def main() -> None:
         machine_name=os.getenv("SPEC_PILOT_MACHINE_NAME", "local-dev-machine"),
         repo_path=os.getenv("SPEC_PILOT_REPO_PATH", r"D:\repos\sample-csharp-service"),
         code_command=os.getenv("SPEC_PILOT_CODE_COMMAND", "code"),
+        extension_dev_path=os.getenv("SPEC_PILOT_EXTENSION_DEV_PATH") or None,
+        bridge_namespace=os.getenv("SPEC_PILOT_BRIDGE_NAMESPACE", "desktop-agent"),
     )
     service = AgentService(config)
     service.run_once()

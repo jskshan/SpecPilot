@@ -47,5 +47,5 @@ def post_task_artifacts(task_id: str, payload: ArtifactSyncRequest) -> ArtifactS
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    updated_count = sync_artifact_contents(task_id, payload.artifacts)
+    updated_count = sync_artifact_contents(task_id, payload.artifacts, payload.diagnostics)
     return ArtifactSyncResponse(task_id=task_id, updated_count=updated_count)

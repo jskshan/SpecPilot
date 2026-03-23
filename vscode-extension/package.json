@@ -2,7 +2,7 @@
   "name": "specpilot-vscode-extension",
   "displayName": "SpecPilot",
   "description": "VS Code integration for generating SpecPilot artifacts inside a repository",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "publisher": "specpilot",
   "license": "UNLICENSED",
   "engines": {

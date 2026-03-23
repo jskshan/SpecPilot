@@ -1,0 +1,12 @@
+2026-03-23 13:38:30.969 [info] Extension host with pid 21212 started
+2026-03-23 13:38:30.970 [info] Skipping acquiring lock for d:\38.AutoTuningTool_Spec-Driven_Development\Source_Code\SpecPilot\.specpilot\vscode-user-data\User\workspaceStorage\ef6fd1dba0015d05f9351a08eb7892a6.
+2026-03-23 13:38:31.288 [info] ExtensionService#_doActivateExtension vscode.github-authentication, startup: false, activationEvent: 'onAuthenticationRequest:github'
+2026-03-23 13:38:31.441 [info] ExtensionService#_doActivateExtension vscode.emmet, startup: false, activationEvent: 'onLanguage'
+2026-03-23 13:38:32.040 [info] ExtensionService#_doActivateExtension vscode.git-base, startup: true, activationEvent: '*'
+2026-03-23 13:38:32.501 [info] ExtensionService#_doActivateExtension vscode.github, startup: true, activationEvent: '*'
+2026-03-23 13:38:32.731 [info] Eager extensions activated
+2026-03-23 13:38:32.732 [info] ExtensionService#_doActivateExtension vscode.debug-auto-launch, startup: false, activationEvent: 'onStartupFinished'
+2026-03-23 13:38:32.744 [info] ExtensionService#_doActivateExtension vscode.merge-conflict, startup: false, activationEvent: 'onStartupFinished'
+2026-03-23 13:38:32.788 [info] ExtensionService#_doActivateExtension specpilot.specpilot-vscode-extension, startup: false, activationEvent: 'onStartupFinished'
+2026-03-23 13:59:08.100 [info] Extension host terminating: renderer closed the MessagePort
+2026-03-23 13:59:08.114 [info] Extension host with pid 21212 exiting with code 0

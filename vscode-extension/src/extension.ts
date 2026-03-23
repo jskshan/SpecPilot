@@ -1,16 +1,32 @@
 import * as vscode from 'vscode';
 import {
   clearPendingTaskRequest,
+  getPendingTaskRelativePath,
   loadPendingTaskRequest,
   runSpecTask,
+  type SpecTaskPayload,
+  type SpecTaskResult,
   writeTaskResult,
 } from './commands/runSpecTask';
 
 export function activate(context: vscode.ExtensionContext) {
   const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  const extensionVersion = String(context.extension.packageJSON.version ?? 'unknown');
+
+  const executeTask = async (payload?: SpecTaskPayload): Promise<SpecTaskResult | void> => {
+    const result = await runSpecTask(payload);
+    if (!result) {
+      return result;
+    }
+
+    return {
+      ...result,
+      extensionVersion,
+    };
+  };
 
   const disposable = vscode.commands.registerCommand('specpilot.runSpecTask', async (payload) => {
-    await runSpecTask(payload);
+    await executeTask(payload);
   });
 
   context.subscriptions.push(disposable);
@@ -34,7 +50,7 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
-      const result = await runSpecTask(request);
+      const result = await executeTask(request);
       if (result) {
         await writeTaskResult(workspaceFolder.uri.fsPath, result);
       }
@@ -49,7 +65,7 @@ export function activate(context: vscode.ExtensionContext) {
   };
 
   const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(workspaceFolder, '.specpilot/pending-task.json'),
+    new vscode.RelativePattern(workspaceFolder, getPendingTaskRelativePath()),
   );
 
   watcher.onDidCreate(() => {

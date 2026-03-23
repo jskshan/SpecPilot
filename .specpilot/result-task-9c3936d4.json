@@ -1,0 +1,26 @@
+{
+  "taskId": "task-9c3936d4",
+  "outputDirectory": "d:\\38.AutoTuningTool_Spec-Driven_Development\\Source_Code\\SpecPilot\\specs\\changes\\task-9c3936d4",
+  "artifacts": [
+    {
+      "kind": "change-request",
+      "filePath": "d:\\38.AutoTuningTool_Spec-Driven_Development\\Source_Code\\SpecPilot\\specs\\changes\\task-9c3936d4\\01-change-request.md"
+    },
+    {
+      "kind": "impact-analysis",
+      "filePath": "d:\\38.AutoTuningTool_Spec-Driven_Development\\Source_Code\\SpecPilot\\specs\\changes\\task-9c3936d4\\02-impact-analysis.md"
+    },
+    {
+      "kind": "change-spec",
+      "filePath": "d:\\38.AutoTuningTool_Spec-Driven_Development\\Source_Code\\SpecPilot\\specs\\changes\\task-9c3936d4\\03-change-spec.md"
+    },
+    {
+      "kind": "validation-checklist",
+      "filePath": "d:\\38.AutoTuningTool_Spec-Driven_Development\\Source_Code\\SpecPilot\\specs\\changes\\task-9c3936d4\\04-validation-checklist.md"
+    },
+    {
+      "kind": "gitlab-delivery",
+      "filePath": "d:\\38.AutoTuningTool_Spec-Driven_Development\\Source_Code\\SpecPilot\\specs\\changes\\task-9c3936d4\\05-gitlab-delivery.md"
+    }
+  ]
+}

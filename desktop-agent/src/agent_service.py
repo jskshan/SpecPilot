@@ -15,6 +15,8 @@ class AgentConfig:
     machine_name: str
     repo_path: str
     code_command: str
+    extension_dev_path: str | None = None
+    bridge_namespace: str = "desktop-agent"
 
 
 class AgentService:
@@ -22,7 +24,12 @@ class AgentService:
         self.config = config
         self.client = httpx.Client(base_url=config.api_base_url, timeout=10.0)
         self.repo_guard = RepoGuard(config.repo_path)
-        self.bridge = VSCodeBridge(config.repo_path, config.code_command)
+        self.bridge = VSCodeBridge(
+            config.repo_path,
+            config.code_command,
+            config.extension_dev_path,
+            config.bridge_namespace,
+        )
         self.reporter = EventReporter(self.client)
 
     def run_once(self) -> None:
@@ -38,8 +45,12 @@ class AgentService:
         self.repo_guard.assert_allowed()
         self.reporter.report(run_id, task["id"], "validate_workspace", "info", "Workspace validated")
         self.reporter.report(run_id, task["id"], "collect_context", "info", "Collecting C# solution context")
-        generated_artifacts = self.bridge.run_spec_task(task)
-        updated_count = self.reporter.sync_artifacts(task["id"], generated_artifacts)
+        generated_result = self.bridge.run_spec_task(task)
+        updated_count = self.reporter.sync_artifacts(
+            task["id"],
+            generated_result["artifacts"],
+            generated_result.get("diagnostics"),
+        )
         self.reporter.report(
             run_id,
             task["id"],

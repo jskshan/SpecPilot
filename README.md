@@ -39,11 +39,12 @@ The platform is split into four parts:
 
 1. docs/architecture/system-design.md: system design for the platform.
 2. docs/architecture/mvp-roadmap.md: phased implementation plan.
-3. docs/spec-templates/change-request-template.md: request intake template.
-4. docs/spec-templates/impact-analysis-template.md: impact analysis template.
-5. docs/spec-templates/change-spec-template.md: implementation-neutral change spec.
-6. docs/spec-templates/validation-checklist-template.md: validation and acceptance checklist.
-7. docs/spec-templates/gitlab-delivery-template.md: GitLab branch and merge request handoff template.
+3. docs/user-guide/test-project-winforms-usage.md: step-by-step user guide for planning changes to the Test_Project WinForms sample through the current frontend workflow.
+4. docs/spec-templates/change-request-template.md: request intake template.
+5. docs/spec-templates/impact-analysis-template.md: impact analysis template.
+6. docs/spec-templates/change-spec-template.md: implementation-neutral change spec.
+7. docs/spec-templates/validation-checklist-template.md: validation and acceptance checklist.
+8. docs/spec-templates/gitlab-delivery-template.md: GitLab branch and merge request handoff template.
 
 ## Windows Scripts
 

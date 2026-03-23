@@ -28,6 +28,28 @@ export type TaskRecord = {
   target_branch: string;
   state: TaskState;
   artifact_count: number;
+  diagnostics?: TaskDiagnosticsRecord | null;
+};
+
+export type TaskScanSummaryRecord = {
+  solution_count: number;
+  project_count: number;
+  test_project_count: number;
+  config_file_count: number;
+  namespace_sample_count: number;
+  legacy_desktop_project_count: number;
+  primary_project_paths: string[];
+  legacy_desktop_project_paths: string[];
+  solution_paths: string[];
+  config_files: string[];
+  config_kinds: string[];
+  project_types: string[];
+};
+
+export type TaskDiagnosticsRecord = {
+  generated_at: string | null;
+  extension_version: string | null;
+  scan_summary: TaskScanSummaryRecord | null;
 };
 
 export type ArtifactRecord = {
@@ -63,4 +85,12 @@ export type ArtifactView = {
   kind: string;
   path: string;
   content: string;
+};
+
+export type TaskDiagnosticsView = {
+  extensionVersion: string;
+  generatedAt: string;
+  legacyDesktopProjects: string[];
+  configKinds: string[];
+  configFiles: string[];
 };

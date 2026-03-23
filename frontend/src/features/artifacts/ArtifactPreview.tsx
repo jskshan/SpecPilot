@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { ArtifactView } from '../../lib/types';
+import type { ArtifactView, TaskDiagnosticsView } from '../../lib/types';
 
 type ArtifactPreviewProps = {
   artifacts: ArtifactView[];
+  diagnostics: TaskDiagnosticsView | null;
 };
 
-export function ArtifactPreview({ artifacts }: ArtifactPreviewProps) {
+export function ArtifactPreview({ artifacts, diagnostics }: ArtifactPreviewProps) {
   const [selectedId, setSelectedId] = useState<string>(artifacts[0]?.id ?? '');
 
   useEffect(() => {
@@ -26,6 +27,48 @@ export function ArtifactPreview({ artifacts }: ArtifactPreviewProps) {
     <section className="panel">
       <h2>Spec Artifact Preview</h2>
       <p>The web UI is currently reading artifact metadata from the backend task endpoints.</p>
+
+      {diagnostics ? (
+        <div className="diagnostics-card">
+          <div className="diagnostics-grid">
+            <div>
+              <span className="diagnostics-label">Extension</span>
+              <strong>{diagnostics.extensionVersion}</strong>
+            </div>
+            <div>
+              <span className="diagnostics-label">Generated</span>
+              <strong>{diagnostics.generatedAt}</strong>
+            </div>
+          </div>
+
+          <div className="diagnostics-section">
+            <span className="diagnostics-label">Legacy Desktop Projects</span>
+            <div className="chip-row">
+              {diagnostics.legacyDesktopProjects.length > 0 ? diagnostics.legacyDesktopProjects.map((projectPath) => (
+                <span key={projectPath} className="detail-chip">{projectPath}</span>
+              )) : <span className="detail-chip muted">None detected</span>}
+            </div>
+          </div>
+
+          <div className="diagnostics-section">
+            <span className="diagnostics-label">Config Types</span>
+            <div className="chip-row">
+              {diagnostics.configKinds.length > 0 ? diagnostics.configKinds.map((configKind) => (
+                <span key={configKind} className="detail-chip">{configKind}</span>
+              )) : <span className="detail-chip muted">None detected</span>}
+            </div>
+          </div>
+
+          <div className="diagnostics-section">
+            <span className="diagnostics-label">Config Files</span>
+            <ul className="diagnostics-list">
+              {diagnostics.configFiles.length > 0 ? diagnostics.configFiles.map((configFile) => (
+                <li key={configFile}>{configFile}</li>
+              )) : <li>No config files detected.</li>}
+            </ul>
+          </div>
+        </div>
+      ) : null}
 
       <div className="artifact-tabs">
         {artifacts.map((artifact) => (

@@ -2,7 +2,7 @@
 
 ## Scope Summary
 
-Document expected impact for Validate installed extension bridge final.
+Document expected impact for Add CSharp Scan Validation.
 
 ## Affected C# Solution Areas
 

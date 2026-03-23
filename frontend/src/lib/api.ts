@@ -52,6 +52,10 @@ export function createTask(payload: TaskSubmission): Promise<TaskRecord> {
   });
 }
 
+export function getTask(taskId: string): Promise<TaskRecord> {
+  return fetchJson<TaskRecord>(`/tasks/${taskId}`);
+}
+
 export function listArtifacts(taskId: string): Promise<ArtifactRecord[]> {
   return fetchJson<ArtifactRecord[]>(`/tasks/${taskId}/artifacts`);
 }

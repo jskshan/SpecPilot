@@ -6,6 +6,7 @@ import {
   createProject,
   createTask,
   getArtifactContent,
+  getTask,
   listArtifacts,
   listProjects,
   listTasks,
@@ -15,6 +16,7 @@ import type {
   ProjectDraft,
   ProjectRecord,
   TaskRecord,
+  TaskDiagnosticsView,
   TaskSubmission,
   TaskView,
 } from '../lib/types';
@@ -45,10 +47,26 @@ function mapTaskToView(task: TaskRecord, projects: ProjectRecord[]): TaskView {
   };
 }
 
+function mapDiagnostics(task: TaskRecord): TaskDiagnosticsView | null {
+  const scanSummary = task.diagnostics?.scan_summary;
+  if (!task.diagnostics || !scanSummary) {
+    return null;
+  }
+
+  return {
+    extensionVersion: task.diagnostics.extension_version ?? 'unknown',
+    generatedAt: task.diagnostics.generated_at ? new Date(task.diagnostics.generated_at).toLocaleString() : 'unknown',
+    legacyDesktopProjects: scanSummary.legacy_desktop_project_paths,
+    configKinds: scanSummary.config_kinds,
+    configFiles: scanSummary.config_files,
+  };
+}
+
 export function App() {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [tasks, setTasks] = useState<TaskView[]>([]);
   const [artifacts, setArtifacts] = useState<ArtifactView[]>([]);
+  const [diagnostics, setDiagnostics] = useState<TaskDiagnosticsView | null>(null);
   const [selectedTaskId, setSelectedTaskId] = useState<string>('');
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -112,15 +130,20 @@ export function App() {
     const loadArtifacts = async () => {
       if (!selectedTaskId) {
         setArtifacts([]);
+        setDiagnostics(null);
         return;
       }
 
       try {
-        const loadedArtifacts = await listArtifacts(selectedTaskId);
+        const [taskDetail, loadedArtifacts] = await Promise.all([
+          getTask(selectedTaskId),
+          listArtifacts(selectedTaskId),
+        ]);
         const artifactContents = await Promise.all(
           loadedArtifacts.map((artifact) => getArtifactContent(selectedTaskId, artifact.id)),
         );
         if (!isCancelled) {
+          setDiagnostics(mapDiagnostics(taskDetail));
           setArtifacts(
             artifactContents.map((artifact) => ({
               id: artifact.id,
@@ -133,6 +156,7 @@ export function App() {
         }
       } catch (error) {
         if (!isCancelled) {
+          setDiagnostics(null);
           setPageError(error instanceof Error ? error.message : 'Failed to load artifact content.');
         }
       }
@@ -191,7 +215,7 @@ export function App() {
           selectedTaskId={selectedTaskId}
           onSelectTask={setSelectedTaskId}
         />
-        <ArtifactPreview artifacts={artifacts} />
+        <ArtifactPreview artifacts={artifacts} diagnostics={diagnostics} />
       </section>
     </main>
   );

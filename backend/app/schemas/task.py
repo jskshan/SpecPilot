@@ -21,6 +21,27 @@ class TaskCreate(BaseModel):
     target_branch: str | None = None
 
 
+class TaskScanSummaryRead(BaseModel):
+    solution_count: int = 0
+    project_count: int = 0
+    test_project_count: int = 0
+    config_file_count: int = 0
+    namespace_sample_count: int = 0
+    legacy_desktop_project_count: int = 0
+    primary_project_paths: list[str] = Field(default_factory=list)
+    legacy_desktop_project_paths: list[str] = Field(default_factory=list)
+    solution_paths: list[str] = Field(default_factory=list)
+    config_files: list[str] = Field(default_factory=list)
+    config_kinds: list[str] = Field(default_factory=list)
+    project_types: list[str] = Field(default_factory=list)
+
+
+class TaskDiagnosticsRead(BaseModel):
+    generated_at: str | None = None
+    extension_version: str | None = None
+    scan_summary: TaskScanSummaryRead | None = None
+
+
 class TaskRead(BaseModel):
     id: str
     project_id: str
@@ -30,6 +51,7 @@ class TaskRead(BaseModel):
     target_branch: str
     state: TaskState
     artifact_count: int = 0
+    diagnostics: TaskDiagnosticsRead | None = None
 
 
 class ArtifactRead(BaseModel):

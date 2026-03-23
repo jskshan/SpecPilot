@@ -20,10 +20,16 @@ class EventReporter:
         response = self.client.post(f"/agent/runs/{run_id}/events", json=payload)
         response.raise_for_status()
 
-    def sync_artifacts(self, task_id: str, artifacts: Sequence[dict[str, str]]) -> int:
+    def sync_artifacts(
+        self,
+        task_id: str,
+        artifacts: Sequence[dict[str, str]],
+        diagnostics: dict[str, object] | None = None,
+    ) -> int:
         payload = {
             "task_id": task_id,
             "artifacts": list(artifacts),
+            "diagnostics": diagnostics,
         }
         response = self.client.post(f"/agent/tasks/{task_id}/artifacts", json=payload)
         response.raise_for_status()

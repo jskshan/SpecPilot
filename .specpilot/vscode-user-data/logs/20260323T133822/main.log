@@ -1,0 +1,8 @@
+2026-03-23 13:38:23.005 [error] Error: Error mutex already exists
+    at ds.installMutex (file:///C:/Users/02132/AppData/Local/Programs/Microsoft%20VS%20Code/07ff9d6178/resources/app/out/main.js:584:23368)
+2026-03-23 13:38:23.089 [info] update#setState idle
+2026-03-23 13:40:53.174 [info] update#setState checking for updates
+2026-03-23 13:40:53.321 [info] update#setState idle
+2026-03-23 13:59:08.115 [info] Extension host with pid 21212 exited with code: 0, signal: unknown.
+2026-03-23 13:59:12.068 [warning] [storage main] detected slow close() operation: Time: 3892ms, DB size: 20480b, Large Keys: __$__targetStorageMarker:1395, workbench.view.debug.state:593, workbench.activity.viewletsWorkspaceState:499, memento/workbench.parts.editor:382, workbench.panel.viewContainersWorkspaceState:324
+2026-03-23 13:59:12.098 [warning] [storage main] detected slow close() operation: Time: 3923ms, DB size: 163840b, Large Keys: iconThemeData:96886, colorThemeData:14367, extensionsEnablement/malicious:8781, workbench.activity.placeholderViewlets:5884, memento/experiment.service.memento:4517

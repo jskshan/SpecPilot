@@ -1,0 +1,54 @@
+{
+    "telemetry.machineId": "a99a46adad942cb6597c6855eeb02a8cc1ecf8baf8bb2dc8d31c564579fbee4b",
+    "telemetry.sqmId": "{B53EF2F1-3546-4769-8AAD-40EDB317B5D4}",
+    "telemetry.devDeviceId": "938d3bac-e001-431c-b717-c8349cca8fe0",
+    "backupWorkspaces": {
+        "workspaces": [],
+        "folders": [],
+        "emptyWindows": []
+    },
+    "windowControlHeight": 35,
+    "theme": "vs-dark",
+    "themeBackground": "#1f1f1f",
+    "windowSplash": {
+        "zoomLevel": 0,
+        "baseTheme": "vs-dark",
+        "colorInfo": {
+            "foreground": "#cccccc",
+            "background": "#1f1f1f",
+            "editorBackground": "#1f1f1f",
+            "titleBarBackground": "#181818",
+            "titleBarBorder": "#2b2b2b",
+            "activityBarBackground": "#181818",
+            "activityBarBorder": "#2b2b2b",
+            "sideBarBackground": "#181818",
+            "sideBarBorder": "#2b2b2b",
+            "statusBarBackground": "#181818",
+            "statusBarBorder": "#2b2b2b",
+            "statusBarNoFolderBackground": "#1f1f1f"
+        }
+    },
+    "windowsState": {
+        "lastActiveWindow": {
+            "folder": "file:///d%3A/38.AutoTuningTool_Spec-Driven_Development/Source_Code/SpecPilot",
+            "uiState": {
+                "mode": 1,
+                "x": 240,
+                "y": 90,
+                "width": 1440,
+                "height": 900
+            }
+        },
+        "lastPluginDevelopmentHostWindow": {
+            "folder": "file:///d%3A/38.AutoTuningTool_Spec-Driven_Development/Source_Code/SpecPilot",
+            "uiState": {
+                "mode": 1,
+                "x": 240,
+                "y": 90,
+                "width": 1440,
+                "height": 900
+            }
+        },
+        "openedWindows": []
+    }
+}

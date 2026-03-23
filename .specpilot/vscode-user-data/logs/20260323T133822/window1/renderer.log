@@ -1,0 +1,5 @@
+2026-03-23 13:38:26.406 [info] Started local extension host with pid 21212.
+2026-03-23 13:38:26.864 [info] MCP Registry configured: https://api.mcp.github.com
+2026-03-23 13:38:30.836 [info] Loading development extension at d:\38.AutoTuningTool_Spec-Driven_Development\Source_Code\SpecPilot\vscode-extension
+2026-03-23 13:38:31.191 [info] Settings Sync: Account status changed from uninitialized to unavailable
+2026-03-23 13:38:36.024 [info] [perf] Render performance baseline is 29ms

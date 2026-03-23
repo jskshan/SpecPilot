@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from app.schemas.agent import ArtifactSyncItem, AgentHeartbeat, RunEventCreate, RunEventRead
 from app.schemas.project import ProjectCreate, ProjectRead
-from app.schemas.task import ArtifactContentRead, ArtifactRead, TaskCreate, TaskRead
+from app.schemas.task import ArtifactContentRead, ArtifactRead, TaskCreate, TaskDiagnosticsRead, TaskRead
 
 _projects: dict[str, ProjectRead] = {}
 _tasks: dict[str, TaskRead] = {}
@@ -186,7 +186,11 @@ def get_artifact_content(task_id: str, artifact_id: str) -> ArtifactContentRead 
     return artifact
 
 
-def sync_artifact_contents(task_id: str, artifacts: list[ArtifactSyncItem]) -> int:
+def sync_artifact_contents(
+    task_id: str,
+    artifacts: list[ArtifactSyncItem],
+    diagnostics: TaskDiagnosticsRead | None = None,
+) -> int:
     task_artifacts = _artifacts.get(task_id, [])
     if not task_artifacts:
         return 0
@@ -207,6 +211,10 @@ def sync_artifact_contents(task_id: str, artifacts: list[ArtifactSyncItem]) -> i
             update={"content": artifact_update.content}
         )
         updated_count += 1
+
+    task = _tasks.get(task_id)
+    if task is not None and diagnostics is not None:
+        _tasks[task_id] = task.model_copy(update={"diagnostics": diagnostics})
 
     return updated_count
 

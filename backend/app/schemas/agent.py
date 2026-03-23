@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from app.schemas.task import TaskRead
+from app.schemas.task import TaskDiagnosticsRead, TaskRead
 
 
 class AgentHeartbeat(BaseModel):
@@ -32,6 +32,7 @@ class ArtifactSyncItem(BaseModel):
 class ArtifactSyncRequest(BaseModel):
     task_id: str = Field(min_length=1)
     artifacts: list[ArtifactSyncItem] = Field(default_factory=list)
+    diagnostics: TaskDiagnosticsRead | None = None
 
 
 class ArtifactSyncResponse(BaseModel):
